@@ -654,29 +654,34 @@ function rT0_CuotaQ4(){
   /* ── Proyección cierre del mes en curso ─────────────────────────────── */
   var diasTrans=q4.dias_transcurridos||0;
   var diasMes=q4.dias_mes||30;
-  var proyNov=(mesActual==='Nov'&&diasTrans>0&&vNov>0)?Math.round(vNov/diasTrans*diasMes):0;
-  var alcProyNov100=m100Nov&&proyNov?Math.round(proyNov/m100Nov*1000)/10:0;
-  var alcProyNov90=m90Nov&&proyNov?Math.round(proyNov/m90Nov*1000)/10:0;
+  var MKEYS=['Oct','Nov','Dec'],MLBL=['Oct','Nov','Dic'];
+  var idxAct=MKEYS.indexOf(mesActual);if(idxAct<0)idxAct=1;
+  var vCur=[vOct,vNov,vDic][idxAct],m100Cur=[m100Oct,m100Nov,m100Dic][idxAct],m90Cur=[m90Oct,m90Nov,m90Dic][idxAct],lblCur=MLBL[idxAct];
+  var restTxt=idxAct>=2?'uds restantes en Dic':'uds restantes en Nov+Dic';
+  var proyNov=(diasTrans>0&&vCur>0)?Math.round(vCur/diasTrans*diasMes):0;
+  var alcProyNov100=m100Cur&&proyNov?Math.round(proyNov/m100Cur*1000)/10:0;
+  var alcProyNov90=m90Cur&&proyNov?Math.round(proyNov/m90Cur*1000)/10:0;
+  function estMes(i){return i<idxAct?['✅ Cerrado','#22c55e']:(i===idxAct?['🔵 En curso','#38bdf8']:['⚪ Pendiente','#a0a0b8']);}
 
   /* ── KPIs ──────────────────────────────────────────────────────────────── */
   document.getElementById('k0').innerHTML=
     kpi('Acum. Q4 (Oct–Nov–Dic)','blue',n(vAcum),'uds vendidas')+
-    kpi('Oct cerrado',cls(alcOct100,100,90),n(vOct),'alc. 100k: '+alcOct100+'% · 90k: '+alcOct90+'%')+
-    kpi('Nov en curso','blue',n(vNov)||'—','meta 100k: '+n(m100Nov)+' · 90k: '+n(m90Nov))+
-    (proyNov?kpi('Proy. cierre Nov',cls(alcProyNov100,100,80),n(proyNov),'vs 100k: '+alcProyNov100+'% · vs 90k: '+alcProyNov90+'%  ('+diasTrans+'/'+diasMes+' días)'):'   ')+
+    (function(){var i=Math.max(0,idxAct-1),v=[vOct,vNov,vDic][i],a1=[m100Oct,m100Nov,m100Dic][i],a9=[m90Oct,m90Nov,m90Dic][i];var p1=a1?Math.round(v/a1*1000)/10:0,p9=a9?Math.round(v/a9*1000)/10:0;return kpi(MLBL[i]+' cerrado',cls(p1,100,90),n(v),'alc. 100k: '+p1+'% · 90k: '+p9+'%');}())+
+    kpi(lblCur+' en curso','blue',n(vCur)||'—','meta 100k: '+n(m100Cur)+' · 90k: '+n(m90Cur))+
+    (proyNov?kpi('Proy. cierre '+lblCur,cls(alcProyNov100,100,80),n(proyNov),'vs 100k: '+alcProyNov100+'% · vs 90k: '+alcProyNov90+'%  ('+diasTrans+'/'+diasMes+' días)'):'   ')+
     kpi('Alcance Q4 vs 100k',cls(alcQ4_100,80,50),alcQ4_100+'%','acum '+n(vAcum)+' de '+n(m100Q4))+
     kpi('Alcance Q4 vs 90k',cls(alcQ4_90,80,50),alcQ4_90+'%','acum '+n(vAcum)+' de '+n(m90Q4))+
-    kpi('Faltante Q4 100k','red',n(faltQ4_100),'uds restantes en Nov+Dic')+
-    kpi('Faltante Q4 90k',cls(faltQ4_90,0,-1),n(faltQ4_90),'uds restantes en Nov+Dic');
+    kpi('Faltante Q4 100k','red',n(faltQ4_100),restTxt)+
+    kpi('Faltante Q4 90k',cls(faltQ4_90,0,-1),n(faltQ4_90),restTxt);
 
   /* ── Tabla resumen Q4 mensual ─────────────────────────────────────────── */
   var qr=document.getElementById('q4ResumenWrap');
   if(qr){
     qr.style.display='';
     var MESES=[
-      {label:'Octubre',vtas:vOct,m100:m100Oct,m90:m90Oct,estado:'✅ Cerrado',estColor:'#22c55e'},
-      {label:'Noviembre',vtas:vNov,m100:m100Nov,m90:m90Nov,estado:'🔵 En curso',estColor:'#38bdf8'},
-      {label:'Diciembre',vtas:vDic,m100:m100Dic,m90:m90Dic,estado:'⚪ Pendiente',estColor:'#a0a0b8'}
+      {label:'Octubre',vtas:vOct,m100:m100Oct,m90:m90Oct,idx:0,estado:estMes(0)[0],estColor:estMes(0)[1]},
+      {label:'Noviembre',vtas:vNov,m100:m100Nov,m90:m90Nov,idx:1,estado:estMes(1)[0],estColor:estMes(1)[1]},
+      {label:'Diciembre',vtas:vDic,m100:m100Dic,m90:m90Dic,idx:2,estado:estMes(2)[0],estColor:estMes(2)[1]}
     ];
     var rh='<div style="overflow-x:auto"><table style="'+tSty+'"><thead><tr>'+
       '<th style="'+thLS+'">Mes</th>'+
@@ -703,7 +708,7 @@ function rT0_CuotaQ4(){
         '<td style="'+tdS+';color:#22c55e">'+n(m.m100)+'</td>'+
         '<td style="'+tdS+';color:#eab308">'+n(m.m90)+'</td>'+
         '<td style="'+tdS+'">'+(isOpen?n(m.vtas):'—')+'</td>'+
-        (proyNov?(function(){var mp=(m.label==='Noviembre'&&proyNov>0)?proyNov:0;var mpC=cls(mp?Math.round(mp/m.m100*100):0,100,80);return '<td style="'+tdS+(mp?';color:#38bdf8;font-weight:700':';color:var(--tx2)')+'">'+(mp?'<span title="Proyección al '+diasMes+' de Nov">📈 '+n(mp)+'</span>':'—')+'</td>';}()):'   ')+
+        (proyNov?(function(){var mp=(m.idx===idxAct&&proyNov>0)?proyNov:0;var mpC=cls(mp?Math.round(mp/m.m100*100):0,100,80);return '<td style="'+tdS+(mp?';color:#38bdf8;font-weight:700':';color:var(--tx2)')+'">'+(mp?'<span title="Proyección al '+diasMes+' de '+lblCur+'">📈 '+n(mp)+'</span>':'—')+'</td>';}()):'   ')+
         '<td style="'+tdS+(isOpen?';background:'+abg(a100)+';color:'+acl(a100)+';font-weight:700':'')+'">'+
           (isOpen?a100+'%':'—')+'</td>'+
         '<td style="'+tdS+(isOpen?';background:'+abg(a90)+';color:'+acl(a90)+';font-weight:700':'')+'">'+
@@ -733,11 +738,18 @@ function rT0_CuotaQ4(){
     qr.innerHTML='<div class="sec-hdr" style="margin-bottom:8px"><h2>Resumen Q4 — Acumulado Oct · Nov · Dic</h2></div>'+rh;
   }
 
-  /* ── Gráfica por región (mes en curso: Nov) ────────────────────────────── */
+  /* ── Mes cerrado (anterior) y mes en curso, según mes_actual ─────────── */
+  var CK=['oct','nov','dic'],MFULL=['Octubre','Noviembre','Diciembre'];
+  var iC=Math.max(0,idxAct-1),iA=idxAct,kC=CK[iC],kA=CK[iA],lC=MLBL[iC],lA=MLBL[iA];
+  function vR(r,k){return k==='oct'?(r.ventas_oct||0):(r['ventas_'+k]||0);}
+  var vC=[vOct,vNov,vDic][iC],m100C=[m100Oct,m100Nov,m100Dic][iC],m90C=[m90Oct,m90Nov,m90Dic][iC];
+  var vA=[vOct,vNov,vDic][iA],m100A=[m100Oct,m100Nov,m100Dic][iA],m90A=[m90Oct,m90Nov,m90Dic][iA];
+
+  /* ── Gráfica por región (mes cerrado + meta mes en curso) ────────────────────────────── */
   var ct=document.getElementById('c0regTitle');
-  if(ct)ct.textContent='Ventas Oct (cerrado) + Meta Nov por Región — Q4 100k vs 90k';
+  if(ct)ct.textContent='Ventas '+lC+' (cerrado) + Meta '+lA+' por Región — Q4 100k vs 90k';
   var rK=dispSrc.map(function(x){return x.region;});
-  var pctOct=dispSrc.map(function(x){return (x.meta_100k_oct)?Math.round((x.ventas_oct||x.ventas||0)/x.meta_100k_oct*1000)/10:0;});
+  var pctOct=dispSrc.map(function(x){return (x['meta_100k_'+kC])?Math.round(vR(x,kC)/x['meta_100k_'+kC]*1000)/10:0;});
   var q4BarLabelPlugin={id:'q4BarLabels',afterDatasetsDraw:function(chart){
     var ctx2=chart.ctx;
     var m0=chart.getDatasetMeta(0);
@@ -750,14 +762,14 @@ function rT0_CuotaQ4(){
     });
   }};
   mkChart('c0reg','bar',rK,[
-    {label:'Oct (cerrado)',data:dispSrc.map(function(x){return x.ventas_oct||x.ventas||0;}),backgroundColor:'#6c63ff',borderRadius:3},
-    {label:'Meta Nov (100k)',data:dispSrc.map(function(x){return x.meta_100k_nov;}),backgroundColor:'rgba(34,197,94,.2)',borderRadius:3,borderColor:'#22c55e',borderWidth:1},
-    {label:'Meta Nov (90k)',data:dispSrc.map(function(x){return x.meta_90k_nov;}),backgroundColor:'rgba(234,179,8,.15)',borderRadius:3,borderColor:'#eab308',borderWidth:1}
+    {label:lC+' (cerrado)',data:dispSrc.map(function(x){return vR(x,kC);}),backgroundColor:'#6c63ff',borderRadius:3},
+    {label:'Meta '+lA+' (100k)',data:dispSrc.map(function(x){return x['meta_100k_'+kA];}),backgroundColor:'rgba(34,197,94,.2)',borderRadius:3,borderColor:'#22c55e',borderWidth:1},
+    {label:'Meta '+lA+' (90k)',data:dispSrc.map(function(x){return x['meta_90k_'+kA];}),backgroundColor:'rgba(234,179,8,.15)',borderRadius:3,borderColor:'#eab308',borderWidth:1}
   ],{scales:{x:axO,y:axO},plugins:{legend:{labels:{color:'#a0a0b8'}}}},
   [q4BarLabelPlugin]);
 
   /* ── Tabla regional detallada Q4 ──────────────────────────────────────── */
-  var cot=document.getElementById('c0ohTitle');if(cot)cot.textContent='Detalle Q4 por Región — Oct cerrado + Cuota Noviembre';
+  var cot=document.getElementById('c0ohTitle');if(cot)cot.textContent='Detalle Q4 por Región — '+lC+' cerrado + Cuota '+MFULL[iA];
   var c0ohCanvas=document.getElementById('c0oh');if(c0ohCanvas)c0ohCanvas.style.display='none';
   if(charts['c0oh']){charts['c0oh'].destroy();delete charts['c0oh'];}
   var c0ohTbl=document.getElementById('c0ohTable');
@@ -766,12 +778,12 @@ function rT0_CuotaQ4(){
     var html='<div style="overflow-x:auto"><table style="'+tSty+'"><thead>'+
       '<tr>'+
       '<th style="'+thLS+'" rowspan="2">Región</th>'+
-      '<th style="'+thS+';background:#1a1a2e;color:#a0a0b8" colspan="3">Octubre (cerrado)</th>'+
-      '<th style="'+thS+';background:#163016;color:#22c55e" colspan="2">Meta Nov (100k)</th>'+
-      '<th style="'+thS+';background:#1c1700;color:#eab308" colspan="2">Meta Nov (90k)</th>'+
+      '<th style="'+thS+';background:#1a1a2e;color:#a0a0b8" colspan="3">'+MFULL[iC]+' (cerrado)</th>'+
+      '<th style="'+thS+';background:#163016;color:#22c55e" colspan="2">Meta '+lA+' (100k)</th>'+
+      '<th style="'+thS+';background:#1c1700;color:#eab308" colspan="2">Meta '+lA+' (90k)</th>'+
       '<th style="'+thS+';background:#1e2240" colspan="2">Q4 Total</th>'+
       '</tr><tr>'+
-      '<th style="'+thS+';background:#1a1a2e">Vtas Oct</th>'+
+      '<th style="'+thS+';background:#1a1a2e">Vtas '+lC+'</th>'+
       '<th style="'+thS+';background:#1a1a2e">% 100k</th>'+
       '<th style="'+thS+';background:#1a1a2e">% 90k</th>'+
       '<th style="'+thS+';background:#163016;color:#22c55e">Meta</th>'+
@@ -782,52 +794,53 @@ function rT0_CuotaQ4(){
       '<th style="'+thS+';background:#1e2240;color:#eab308">Meta 90k</th>'+
       '</tr></thead><tbody>';
     dispSrc.forEach(function(r){
-      var rVOct=r.ventas_oct||r.ventas||0;
-      var aOct100=r.meta_100k_oct?Math.round(rVOct/r.meta_100k_oct*1000)/10:0;
-      var aOct90=r.meta_90k_oct?Math.round(rVOct/r.meta_90k_oct*1000)/10:0;
-      var fNov100=Math.max(0,r.meta_100k_nov-(r.ventas_nov||0));
-      var fNov90=Math.max(0,r.meta_90k_nov-(r.ventas_nov||0));
+      var rVOct=vR(r,kC);
+      var aOct100=r['meta_100k_'+kC]?Math.round(rVOct/r['meta_100k_'+kC]*1000)/10:0;
+      var aOct90=r['meta_90k_'+kC]?Math.round(rVOct/r['meta_90k_'+kC]*1000)/10:0;
+      var fNov100=Math.max(0,r['meta_100k_'+kA]-vR(r,kA));
+      var fNov90=Math.max(0,r['meta_90k_'+kA]-vR(r,kA));
       html+='<tr>'+
         '<td style="'+tdLS+';font-weight:600">'+r.region+'</td>'+
         '<td style="'+tdS+'">'+n(rVOct)+'</td>'+
         '<td style="'+tdS+';background:'+abg(aOct100)+';color:'+acl(aOct100)+';font-weight:700">'+aOct100+'%</td>'+
         '<td style="'+tdS+';background:'+abg(aOct90)+';color:'+acl(aOct90)+';font-weight:700">'+aOct90+'%</td>'+
-        '<td style="'+tdS+';color:#22c55e">'+n(r.meta_100k_nov)+'</td>'+
+        '<td style="'+tdS+';color:#22c55e">'+n(r['meta_100k_'+kA])+'</td>'+
         '<td style="'+tdS+';color:var(--red)">'+n(fNov100)+'</td>'+
-        '<td style="'+tdS+';color:#eab308">'+n(r.meta_90k_nov)+'</td>'+
+        '<td style="'+tdS+';color:#eab308">'+n(r['meta_90k_'+kA])+'</td>'+
         '<td style="'+tdS+';color:var(--red)">'+n(fNov90)+'</td>'+
         '<td style="'+tdS+';color:#22c55e;font-weight:600">'+n(r.meta_100k_total)+'</td>'+
         '<td style="'+tdS+';color:#eab308;font-weight:600">'+n(r.meta_90k_total)+'</td>'+
         '</tr>';
     });
     /* Total */
-    var tVOct=dispSrc.reduce(function(a,r){return a+(r.ventas_oct||r.ventas||0);},0);
-    var tA100=m100Oct?Math.round(tVOct/m100Oct*1000)/10:0;
-    var tA90=m90Oct?Math.round(tVOct/m90Oct*1000)/10:0;
-    var tFN100=Math.max(0,m100Nov-vNov);
-    var tFN90=Math.max(0,m90Nov-vNov);
+    var tVOct=vC;
+    var tA100=m100C?Math.round(tVOct/m100C*1000)/10:0;
+    var tA90=m90C?Math.round(tVOct/m90C*1000)/10:0;
+    var tFN100=Math.max(0,m100A-vA);
+    var tFN90=Math.max(0,m90A-vA);
     html+='<tr style="background:rgba(108,99,255,.1);font-weight:700">'+
       '<td style="'+tdLS+'">TOTAL</td>'+
       '<td style="'+tdS+';color:var(--blue)">'+n(tVOct)+'</td>'+
       '<td style="'+tdS+';background:'+abg(tA100)+';color:'+acl(tA100)+';font-weight:700">'+tA100+'%</td>'+
       '<td style="'+tdS+';background:'+abg(tA90)+';color:'+acl(tA90)+';font-weight:700">'+tA90+'%</td>'+
-      '<td style="'+tdS+';color:#22c55e">'+n(m100Nov)+'</td>'+
+      '<td style="'+tdS+';color:#22c55e">'+n(m100A)+'</td>'+
       '<td style="'+tdS+';color:var(--red)">'+n(tFN100)+'</td>'+
-      '<td style="'+tdS+';color:#eab308">'+n(m90Nov)+'</td>'+
+      '<td style="'+tdS+';color:#eab308">'+n(m90A)+'</td>'+
       '<td style="'+tdS+';color:var(--red)">'+n(tFN90)+'</td>'+
       '<td style="'+tdS+';color:#22c55e">'+n(m100Q4)+'</td>'+
       '<td style="'+tdS+';color:#eab308">'+n(m90Q4)+'</td>'+
       '</tr>';
     /* Categorías */
-    html+='<tr><td colspan="10" style="padding:12px 10px 4px;color:var(--tx2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Desglose por Categoría — Octubre</td></tr>';
+    html+='<tr><td colspan="10" style="padding:12px 10px 4px;color:var(--tx2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Desglose por Categoría — ventas '+MFULL[iA]+(iA>0?' (meta por categoría solo disponible para Octubre)':'')+'</td></tr>';
     (q4.por_categoria||[]).forEach(function(c){
-      var ac100=c.meta_100k_oct?Math.round(c.ventas/c.meta_100k_oct*1000)/10:0;
-      var ac90=c.meta_90k_oct?Math.round(c.ventas/c.meta_90k_oct*1000)/10:0;
+      var catM=(iA===0);
+      var ac100=catM&&c.meta_100k_oct?Math.round(c.ventas/c.meta_100k_oct*1000)/10:0;
+      var ac90=catM&&c.meta_90k_oct?Math.round(c.ventas/c.meta_90k_oct*1000)/10:0;
       html+='<tr style="font-size:11px">'+
         '<td style="'+tdLS+';color:var(--tx2)">'+c.categoria+'</td>'+
         '<td style="'+tdS+'">'+n(c.ventas)+'</td>'+
-        '<td style="'+tdS+(c.meta_100k_oct?';background:'+abg(ac100)+';color:'+acl(ac100)+';font-weight:600':'')+'">'+(c.meta_100k_oct?ac100+'%':'—')+'</td>'+
-        '<td style="'+tdS+(c.meta_90k_oct?';background:'+abg(ac90)+';color:'+acl(ac90)+';font-weight:600':'')+'">'+(c.meta_90k_oct?ac90+'%':'—')+'</td>'+
+        '<td style="'+tdS+(ac100?';background:'+abg(ac100)+';color:'+acl(ac100)+';font-weight:600':'')+'">'+(ac100?ac100+'%':'—')+'</td>'+
+        '<td style="'+tdS+(ac90?';background:'+abg(ac90)+';color:'+acl(ac90)+';font-weight:600':'')+'">'+(ac90?ac90+'%':'—')+'</td>'+
         '<td style="'+tdS+';color:var(--tx2)">—</td><td style="'+tdS+'">—</td>'+
         '<td style="'+tdS+';color:var(--tx2)">—</td><td style="'+tdS+'">—</td>'+
         '<td style="'+tdS+';color:#22c55e;font-size:10px">'+n(c.meta_100k_total)+'</td>'+
@@ -838,25 +851,26 @@ function rT0_CuotaQ4(){
     c0ohTbl.innerHTML=html;
   }
 
-  /* ── Progress bars (Oct vs Nov target 100k) ────────────────────────────── */
+  /* ── Progress bars (mes cerrado vs meta mes en curso 100k) ────────────────────────────── */
   var DIRECTORES={'BAJIO':'Pedro Jonathan Márquez López','CENTRO':'Arnold Dusty Rivas Ángeles','NOROESTE':'Karla Misschel Ramírez Sánchez','NOROESTE 1':'Karla Misschel Ramírez Sánchez','NORTE 1':'José Ignacio Narváez Morales','NORTE 2':'Esteban Ezequiel Galindo Talamantes','PACIFICO':'Víctor Fregoso Núñez','SUR PENINSULA':'Carlos Eduardo Barrera De Marcos'};
-  var rt=document.getElementById('regBarsTitle');if(rt)rt.textContent='Oct cerrado · faltante Nov para 100k';
+  var rt=document.getElementById('regBarsTitle');if(rt)rt.textContent=lC+' cerrado · faltante '+lA+' para 100k';
   var barsHTML='';
   dispSrc.forEach(function(r){
-    var rVOct=r.ventas_oct||r.ventas||0;
-    var aOct=r.meta_100k_oct?Math.round(rVOct/r.meta_100k_oct*1000)/10:0;
-    var aOct90=r.meta_90k_oct?Math.round(rVOct/r.meta_90k_oct*1000)/10:0;
+    var rVOct=vR(r,kC);
+    var aOct=r['meta_100k_'+kC]?Math.round(rVOct/r['meta_100k_'+kC]*1000)/10:0;
+    var aOct90=r['meta_90k_'+kC]?Math.round(rVOct/r['meta_90k_'+kC]*1000)/10:0;
     var bColor=aOct>=100?'var(--green)':aOct>=80?'var(--yellow)':'var(--red)';
-    var fNov=Math.max(0,r.meta_100k_nov-(r.ventas_nov||0));
-    var rProy=(diasTrans>0&&(r.ventas_nov||0)>0)?Math.round((r.ventas_nov||0)/diasTrans*diasMes):0;
-    var rPrAlc=r.meta_100k_nov&&rProy?Math.round(rProy/r.meta_100k_nov*1000)/10:0;
+    var rVA=vR(r,kA),rM100A=r['meta_100k_'+kA];
+    var fNov=Math.max(0,rM100A-rVA);
+    var rProy=(diasTrans>0&&rVA>0)?Math.round(rVA/diasTrans*diasMes):0;
+    var rPrAlc=rM100A&&rProy?Math.round(rProy/rM100A*1000)/10:0;
     var rPrColor=rPrAlc>=100?'var(--green)':rPrAlc>=80?'var(--yellow)':'var(--red)';
     var dirNombre=DIRECTORES[r.region]||'';
     barsHTML+='<div class="reg-row"><div class="reg-name">'+r.region+(dirNombre?'<span style="display:block;font-size:10px;font-weight:400;color:var(--tx2);margin-top:1px">'+dirNombre+'</span>':'')+'</div>'+
       '<div class="reg-bar-wrap"><div class="reg-bar-fill" style="width:'+Math.min(aOct,100)+'%;background:'+bColor+'"></div></div>'+
-      '<div class="reg-meta">Oct: <strong style="color:'+bColor+'">'+aOct+'%</strong> (100k) · '+aOct90+'% (90k)'+
-      ' &nbsp;·&nbsp; Meta Nov 100k: <span style="color:#22c55e">'+n(r.meta_100k_nov)+'</span>'+
-      ' &nbsp;·&nbsp; Nov real: <span style="color:#38bdf8">'+n(r.ventas_nov||0)+'</span>'+
+      '<div class="reg-meta">'+lC+': <strong style="color:'+bColor+'">'+aOct+'%</strong> (100k) · '+aOct90+'% (90k)'+
+      ' &nbsp;·&nbsp; Meta '+lA+' 100k: <span style="color:#22c55e">'+n(rM100A)+'</span>'+
+      ' &nbsp;·&nbsp; '+lA+' real: <span style="color:#38bdf8">'+n(rVA)+'</span>'+
       (rProy?' &nbsp;·&nbsp; Proy. cierre: <span style="color:'+rPrColor+';font-weight:700">'+n(rProy)+' ('+rPrAlc+'%)</span>':'')+
       ' &nbsp;·&nbsp; Falt: <span style="color:var(--red)">'+n(fNov)+'</span>'+
       '</div></div>';
