@@ -769,83 +769,38 @@ function rT0_CuotaQ4(){
   [q4BarLabelPlugin]);
 
   /* ── Tabla regional detallada Q4 ──────────────────────────────────────── */
-  var cot=document.getElementById('c0ohTitle');if(cot)cot.textContent='Detalle Q4 por Región — '+lC+' cerrado + Cuota '+MFULL[iA];
+  var cot=document.getElementById('c0ohTitle');if(cot)cot.textContent='Detalle Q4 por Región — Meta 90k: Oct · Nov · Dic y alcance Q4';
   var c0ohCanvas=document.getElementById('c0oh');if(c0ohCanvas)c0ohCanvas.style.display='none';
   if(charts['c0oh']){charts['c0oh'].destroy();delete charts['c0oh'];}
   var c0ohTbl=document.getElementById('c0ohTable');
   if(c0ohTbl){
     c0ohTbl.style.display='';
-    var html='<div style="overflow-x:auto"><table style="'+tSty+'"><thead>'+
-      '<tr>'+
+    var MK=['oct','nov','dic'];
+    function grp(t,bg,col,sp){return '<th style="'+thS+';background:'+bg+';color:'+col+'" colspan="'+sp+'">'+t+'</th>';}
+    function sub(t,bg,col){return '<th style="'+thS+';background:'+bg+';color:'+col+'">'+t+'</th>';}
+    function mcells(m,v){var a=m?Math.round(v/m*1000)/10:0;return '<td style="'+tdS+';color:#eab308">'+n(m)+'</td><td style="'+tdS+'">'+(v?n(v):'—')+'</td><td style="'+tdS+(v?';background:'+abg(a)+';color:'+acl(a)+';font-weight:700':'')+'">'+(v?a+'%':'—')+'</td>';}
+    function qcells(m,v){var a=m?Math.round(v/m*1000)/10:0;return '<td style="'+tdS+';color:#eab308;font-weight:600">'+n(m)+'</td><td style="'+tdS+';font-weight:600">'+n(v)+'</td><td style="'+tdS+';background:'+abg(a)+';color:'+acl(a)+';font-weight:700">'+a+'%</td><td style="'+tdS+';color:var(--red)">'+n(Math.max(0,m-v))+'</td>';}
+    var html='<div style="overflow-x:auto"><table style="'+tSty+'"><thead><tr>'+
       '<th style="'+thLS+'" rowspan="2">Región</th>'+
-      '<th style="'+thS+';background:#1a1a2e;color:#a0a0b8" colspan="3">'+MFULL[iC]+' (cerrado)</th>'+
-      '<th style="'+thS+';background:#163016;color:#22c55e" colspan="2">Meta '+lA+' (100k)</th>'+
-      '<th style="'+thS+';background:#1c1700;color:#eab308" colspan="2">Meta '+lA+' (90k)</th>'+
-      '<th style="'+thS+';background:#1e2240" colspan="2">Q4 Total</th>'+
+      grp('Octubre (cerrado)','#1a1a2e','#a0a0b8',3)+
+      grp('Noviembre (cerrado)','#1a1a2e','#a0a0b8',3)+
+      grp('Diciembre'+(idxAct===2?' (en curso)':''),'#1c1700','#eab308',3)+
+      grp('Q4 Total vs Meta 90k','#1e2240','#eab308',4)+
       '</tr><tr>'+
-      '<th style="'+thS+';background:#1a1a2e">Vtas '+lC+'</th>'+
-      '<th style="'+thS+';background:#1a1a2e">% 100k</th>'+
-      '<th style="'+thS+';background:#1a1a2e">% 90k</th>'+
-      '<th style="'+thS+';background:#163016;color:#22c55e">Meta</th>'+
-      '<th style="'+thS+';background:#163016;color:#22c55e">Faltante</th>'+
-      '<th style="'+thS+';background:#1c1700;color:#eab308">Meta</th>'+
-      '<th style="'+thS+';background:#1c1700;color:#eab308">Faltante</th>'+
-      '<th style="'+thS+';background:#1e2240;color:#22c55e">Meta 100k</th>'+
-      '<th style="'+thS+';background:#1e2240;color:#eab308">Meta 90k</th>'+
+      sub('Meta 90k','#1a1a2e','#eab308')+sub('Real','#1a1a2e','#a0a0b8')+sub('%','#1a1a2e','#a0a0b8')+
+      sub('Meta 90k','#1a1a2e','#eab308')+sub('Real','#1a1a2e','#a0a0b8')+sub('%','#1a1a2e','#a0a0b8')+
+      sub('Meta 90k','#1c1700','#eab308')+sub('Real','#1c1700','#a0a0b8')+sub('%','#1c1700','#a0a0b8')+
+      sub('Meta 90k','#1e2240','#eab308')+sub('Real','#1e2240','#a0a0b8')+sub('Alcance','#1e2240','#a0a0b8')+sub('Faltante','#1e2240','#f87171')+
       '</tr></thead><tbody>';
     dispSrc.forEach(function(r){
-      var rVOct=vR(r,kC);
-      var aOct100=r['meta_100k_'+kC]?Math.round(rVOct/r['meta_100k_'+kC]*1000)/10:0;
-      var aOct90=r['meta_90k_'+kC]?Math.round(rVOct/r['meta_90k_'+kC]*1000)/10:0;
-      var fNov100=Math.max(0,r['meta_100k_'+kA]-vR(r,kA));
-      var fNov90=Math.max(0,r['meta_90k_'+kA]-vR(r,kA));
-      html+='<tr>'+
-        '<td style="'+tdLS+';font-weight:600">'+r.region+'</td>'+
-        '<td style="'+tdS+'">'+n(rVOct)+'</td>'+
-        '<td style="'+tdS+';background:'+abg(aOct100)+';color:'+acl(aOct100)+';font-weight:700">'+aOct100+'%</td>'+
-        '<td style="'+tdS+';background:'+abg(aOct90)+';color:'+acl(aOct90)+';font-weight:700">'+aOct90+'%</td>'+
-        '<td style="'+tdS+';color:#22c55e">'+n(r['meta_100k_'+kA])+'</td>'+
-        '<td style="'+tdS+';color:var(--red)">'+n(fNov100)+'</td>'+
-        '<td style="'+tdS+';color:#eab308">'+n(r['meta_90k_'+kA])+'</td>'+
-        '<td style="'+tdS+';color:var(--red)">'+n(fNov90)+'</td>'+
-        '<td style="'+tdS+';color:#22c55e;font-weight:600">'+n(r.meta_100k_total)+'</td>'+
-        '<td style="'+tdS+';color:#eab308;font-weight:600">'+n(r.meta_90k_total)+'</td>'+
-        '</tr>';
+      var v=MK.map(function(k){return vR(r,k);});
+      html+='<tr><td style="'+tdLS+';font-weight:600">'+r.region+'</td>'+mcells(r.meta_90k_oct,v[0])+mcells(r.meta_90k_nov,v[1])+mcells(r.meta_90k_dic,v[2])+qcells(r.meta_90k_total,v[0]+v[1]+v[2])+'</tr>';
     });
-    /* Total */
-    var tVOct=vC;
-    var tA100=m100C?Math.round(tVOct/m100C*1000)/10:0;
-    var tA90=m90C?Math.round(tVOct/m90C*1000)/10:0;
-    var tFN100=Math.max(0,m100A-vA);
-    var tFN90=Math.max(0,m90A-vA);
-    html+='<tr style="background:rgba(108,99,255,.1);font-weight:700">'+
-      '<td style="'+tdLS+'">TOTAL</td>'+
-      '<td style="'+tdS+';color:var(--blue)">'+n(tVOct)+'</td>'+
-      '<td style="'+tdS+';background:'+abg(tA100)+';color:'+acl(tA100)+';font-weight:700">'+tA100+'%</td>'+
-      '<td style="'+tdS+';background:'+abg(tA90)+';color:'+acl(tA90)+';font-weight:700">'+tA90+'%</td>'+
-      '<td style="'+tdS+';color:#22c55e">'+n(m100A)+'</td>'+
-      '<td style="'+tdS+';color:var(--red)">'+n(tFN100)+'</td>'+
-      '<td style="'+tdS+';color:#eab308">'+n(m90A)+'</td>'+
-      '<td style="'+tdS+';color:var(--red)">'+n(tFN90)+'</td>'+
-      '<td style="'+tdS+';color:#22c55e">'+n(m100Q4)+'</td>'+
-      '<td style="'+tdS+';color:#eab308">'+n(m90Q4)+'</td>'+
-      '</tr>';
-    /* Categorías */
-    html+='<tr><td colspan="10" style="padding:12px 10px 4px;color:var(--tx2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Desglose por Categoría — ventas '+MFULL[iA]+(iA>0?' (meta por categoría solo disponible para Octubre)':'')+'</td></tr>';
+    html+='<tr style="background:rgba(108,99,255,.1);font-weight:700"><td style="'+tdLS+'">TOTAL</td>'+mcells(m90Oct,vOct)+mcells(m90Nov,vNov)+mcells(m90Dic,vDic)+qcells(m90Q4,vAcum)+'</tr>';
+    html+='<tr><td colspan="14" style="padding:12px 10px 4px;color:var(--tx2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px">Desglose por Categoría — ventas '+MFULL[iA]+' (meta por categoría solo disponible para Octubre)</td></tr>';
+    var dsh='<td style="'+tdS+'">—</td>';
     (q4.por_categoria||[]).forEach(function(c){
-      var catM=(iA===0);
-      var ac100=catM&&c.meta_100k_oct?Math.round(c.ventas/c.meta_100k_oct*1000)/10:0;
-      var ac90=catM&&c.meta_90k_oct?Math.round(c.ventas/c.meta_90k_oct*1000)/10:0;
-      html+='<tr style="font-size:11px">'+
-        '<td style="'+tdLS+';color:var(--tx2)">'+c.categoria+'</td>'+
-        '<td style="'+tdS+'">'+n(c.ventas)+'</td>'+
-        '<td style="'+tdS+(ac100?';background:'+abg(ac100)+';color:'+acl(ac100)+';font-weight:600':'')+'">'+(ac100?ac100+'%':'—')+'</td>'+
-        '<td style="'+tdS+(ac90?';background:'+abg(ac90)+';color:'+acl(ac90)+';font-weight:600':'')+'">'+(ac90?ac90+'%':'—')+'</td>'+
-        '<td style="'+tdS+';color:var(--tx2)">—</td><td style="'+tdS+'">—</td>'+
-        '<td style="'+tdS+';color:var(--tx2)">—</td><td style="'+tdS+'">—</td>'+
-        '<td style="'+tdS+';color:#22c55e;font-size:10px">'+n(c.meta_100k_total)+'</td>'+
-        '<td style="'+tdS+';color:#eab308;font-size:10px">'+n(c.meta_90k_total)+'</td>'+
-        '</tr>';
+      html+='<tr style="font-size:11px"><td style="'+tdLS+';color:var(--tx2)">'+c.categoria+'</td>'+dsh+dsh+dsh+dsh+dsh+dsh+dsh+'<td style="'+tdS+'">'+n(c.ventas)+'</td>'+dsh+'<td style="'+tdS+';color:#eab308;font-size:10px">'+n(c.meta_90k_total)+'</td>'+dsh+dsh+dsh+'</tr>';
     });
     html+='</tbody></table></div>';
     c0ohTbl.innerHTML=html;
