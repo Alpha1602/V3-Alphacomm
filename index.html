@@ -1447,9 +1447,9 @@ function rT3(){
     var wc=wosColor(r.wos);
     tbl+='<tr><td style="font-weight:600">'+r.region+'</td><td class="right">'+n(r.stock)+'</td><td class="right">'+n(r.lastw)+'</td>';
     tbl+='<td class="right" style="color:'+wc+';font-weight:700">'+(r.wos!==null?n(r.wos,1)+' sem':'—')+'</td>';
-    tbl+='<td class="right">'+n(r.tiendas)+'</td>';
-    tbl+='<td class="right" style="color:'+(r.sinStock>5?'#ef4444':r.sinStock>0?'#f59e0b':'#10b981')+'">'+r.sinStock+'</td></tr>';
-    ts+=r.stock;tl+=r.lastw;tt+=r.tiendas;tsin+=r.sinStock;
+    tbl+='<td class="right">'+(r.tiendas!=null?n(r.tiendas):'—')+'</td>';
+    tbl+='<td class="right" style="color:'+((r.sinStock||0)>5?'#ef4444':(r.sinStock||0)>0?'#f59e0b':'#10b981')+'">'+(r.sinStock!=null?r.sinStock:'—')+'</td></tr>';
+    ts+=r.stock;tl+=r.lastw;tt+=(r.tiendas||0);tsin+=(r.sinStock||0);
   });
   var tw=tl>0?Math.round(ts/tl*10)/10:null;
   tbl+='<tr class="total-row"><td><strong>TOTAL</strong></td><td class="right"><strong>'+n(ts)+'</strong></td><td class="right"><strong>'+n(tl)+'</strong></td>';
